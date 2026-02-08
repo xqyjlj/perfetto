@@ -15,7 +15,7 @@
 # This workflow is triggered by analyze.yml
 name: Perfetto CI [ui]
 on:
-  workflow_call:
+  push:
 env:
   # /tmp/cache contains {ccache, bazelcache} and generally any other cache
   # that should be persisted across jobs, but only updated from the main
@@ -107,17 +107,17 @@ jobs:
           if [[ -d out/ui/ui-test-artifacts ]]; then
             cp -a out/ui/ui-test-artifacts "$PERFETTO_ARTIFACTS_DIR/ui-test-artifacts"
           fi
-          
+
           if [[ ! -d "$PERFETTO_ARTIFACTS_DIR" || -n "$(find $PERFETTO_ARTIFACTS_DIR -maxdepth 0 -empty)" ]]; then
             echo "Directory '$PERFETTO_ARTIFACTS_DIR' is empty. Did one of the previous steps fail?"
             # Don't fail the step if there is nothing to upload.
             exit 0
           fi
-          
+
           # '--no-user-output-enabled' prevents the `cp` from printing the names
           # of all copied files to stdout.
           gcloud storage cp --no-user-output-enabled --recursive "$PERFETTO_ARTIFACTS_DIR" "$GCS_PATH/$PERFETTO_CI_JOB_ID"
-          
+
           echo "UI integration test report with screnshots:"
           echo "https://storage.googleapis.com/perfetto-ci-artifacts/$PERFETTO_CI_JOB_ID/ui-test-artifacts/index.html"
           echo ""
@@ -133,3 +133,9 @@ jobs:
         with:
           directory: ${{ env.PERFETTO_CACHE_DIR }}
           cache_key: ${{ env.PERFETTO_CI_BUILD_CACHE_KEY }}
+
+      - name: ⬆️ upload artifact
+        uses: actions/upload-artifact@v5
+        with:
+          name: artifact
+          path: out/ui/ui/dist/
